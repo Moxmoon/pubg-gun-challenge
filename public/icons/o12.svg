@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 140" width="160" height="140">
+  <defs>
+    <filter id="s" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#000" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="144" height="124" rx="28" fill="hsl(52 70% 92%)" stroke="hsl(52 65% 55%)" stroke-width="5"/>
+  <circle cx="128" cy="28" r="10" fill="hsl(52 80% 70%)" stroke="#2b2b2b" stroke-width="2.5"/>
+  <g filter="url(#s)" transform="translate(4,8)">
+    
+      <rect x="16" y="50" width="90" height="16" rx="8" fill="hsl(52 72% 58%)" stroke="#2b2b2b" stroke-width="3"/>
+      <rect x="96" y="48" width="28" height="20" rx="6" fill="hsl(52 55% 38%)" stroke="#2b2b2b" stroke-width="3"/>
+      <path d="M40 66 L62 66 L70 96 L32 96 Z" fill="hsl(28 55% 52%)" stroke="#2b2b2b" stroke-width="2.5"/>
+      <rect x="52" y="42" width="12" height="10" rx="3" fill="hsl(92 85% 62%)" stroke="#2b2b2b" stroke-width="2.5"/>
+      <circle cx="28" cy="58" r="4" fill="hsl(52 80% 78%)"/>
+    
+  </g>
+  <text x="80" y="122" text-anchor="middle" font-family="Nunito, Arial Rounded MT Bold, sans-serif" font-size="15" font-weight="800" fill="#2b2b2b">O12</text>
+</svg>
