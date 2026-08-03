@@ -47,12 +47,12 @@ export const ALL_GUNS: Gun[] = [
 ];
 
 export const CATEGORY_COLORS: Record<string, string> = {
-  突击步枪: "#FF8A4C",
-  精确射手步枪: "#3DDC97",
-  栓动狙击步枪: "#FF6B6B",
-  冲锋枪: "#3DB8E8",
-  霰弹枪: "#FFD24A",
-  轻机枪: "#7BE05A",
+  突击步枪: "#9BC400",
+  精确射手步枪: "#2A9D8F",
+  栓动狙击步枪: "#D64545",
+  冲锋枪: "#E09B2D",
+  霰弹枪: "#7A8B99",
+  轻机枪: "#4A7C59",
 };
 
 export const GUNS_PER_CHALLENGE = 2;

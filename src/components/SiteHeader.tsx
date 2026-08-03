@@ -23,6 +23,7 @@ export default function SiteHeader({
       <div className="brand">
         <Link href="/" className="brand-link">
           <span className="brand-mark">PUBG</span>
+          <span className="brand-sub">双枪挑战</span>
         </Link>
       </div>
 

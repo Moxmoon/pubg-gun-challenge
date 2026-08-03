@@ -192,13 +192,15 @@ export default function ChallengeApp() {
   return (
     <>
       <div className="scene" aria-hidden="true">
-        <span className="cloud c1" />
-        <span className="cloud c2" />
-        <span className="cloud c3" />
-        <span className="orb o1" />
-        <span className="orb o2" />
-        <span className="orb o3" />
-        <span className="hill" />
+        <span className="grid-floor" />
+        <span className="radar r1" />
+        <span className="radar r2" />
+        <span className="radar r3" />
+        <span className="radar-sweep" />
+        <span className="cross x1" />
+        <span className="cross x2" />
+        <span className="cross x3" />
+        <span className="haz-strip" />
       </div>
 
       <SiteHeader

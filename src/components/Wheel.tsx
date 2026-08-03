@@ -72,8 +72,7 @@ export default function Wheel({ guns, rotation, spinning }: Props) {
 
     ctx.clearRect(0, 0, size, size);
 
-    // fixed cookie rim (does not rotate)
-    drawCookieRim(ctx, cx, cy, radius + 12);
+    drawMetalRim(ctx, cx, cy, radius + 12);
 
     ctx.save();
     ctx.translate(cx, cy);
@@ -82,16 +81,16 @@ export default function Wheel({ guns, rotation, spinning }: Props) {
     if (guns.length === 0) {
       ctx.beginPath();
       ctx.arc(0, 0, radius, 0, Math.PI * 2);
-      ctx.fillStyle = "#fff4c8";
+      ctx.fillStyle = "#e8ede6";
       ctx.fill();
       ctx.restore();
-      ctx.fillStyle = "#1f3a4a";
-      ctx.font = "600 28px Fredoka, Nunito, sans-serif";
+      ctx.fillStyle = "#1a2228";
+      ctx.font = "400 36px Bebas Neue, Barlow, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("全部挑战完成！", cx, cy - 6);
-      ctx.font = "800 15px Nunito, sans-serif";
-      ctx.fillStyle = "#5a7380";
-      ctx.fillText("可以重置全部枪械啦", cx, cy + 24);
+      ctx.fillText("全部挑战完成", cx, cy - 4);
+      ctx.font = "700 14px Barlow, sans-serif";
+      ctx.fillStyle = "#5a6872";
+      ctx.fillText("可以重置全部枪械", cx, cy + 24);
       return;
     }
 
@@ -101,14 +100,14 @@ export default function Wheel({ guns, rotation, spinning }: Props) {
     const fontSize = n > 20 ? 11 : n > 14 ? 13 : 15;
     const textRadius = radius * 0.58;
     const iconRadius = radius * 0.82;
-    const beadRadius = radius * 0.94;
+    const tickRadius = radius * 0.955;
 
     for (let i = 0; i < n; i++) {
       const start = i * arc - Math.PI / 2;
       const end = start + arc;
       const gun = guns[i];
-      const base = CATEGORY_COLORS[gun.category] || "#FFC93C";
-      const color = i % 2 === 0 ? shade(base, 28) : shade(base, 8);
+      const base = CATEGORY_COLORS[gun.category] || "#9BC400";
+      const color = i % 2 === 0 ? shade(base, 36) : shade(base, 12);
 
       ctx.beginPath();
       ctx.moveTo(0, 0);
@@ -117,27 +116,25 @@ export default function Wheel({ guns, rotation, spinning }: Props) {
       ctx.fillStyle = color;
       ctx.fill();
 
-      // soft white slice edge
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.arc(0, 0, radius, start, end);
-      ctx.strokeStyle = "rgba(255,255,255,0.75)";
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = "rgba(26,34,40,0.18)";
+      ctx.lineWidth = 2;
       ctx.stroke();
 
       const mid = start + arc / 2;
       const absAngle = (mid + rotation + Math.PI * 2) % (Math.PI * 2);
       const flip = absAngle > Math.PI / 2 && absAngle < (Math.PI * 3) / 2;
 
-      // rim bead
+      // rim tick
       ctx.save();
       ctx.rotate(mid);
       ctx.beginPath();
-      ctx.arc(beadRadius, 0, 5.5, 0, Math.PI * 2);
-      ctx.fillStyle = "#fff";
-      ctx.fill();
-      ctx.strokeStyle = "#1f3a4a";
-      ctx.lineWidth = 2;
+      ctx.moveTo(tickRadius - 5, 0);
+      ctx.lineTo(tickRadius + 4, 0);
+      ctx.strokeStyle = "#1a2228";
+      ctx.lineWidth = 2.5;
       ctx.stroke();
       ctx.restore();
 
@@ -149,97 +146,93 @@ export default function Wheel({ guns, rotation, spinning }: Props) {
         ctx.save();
         ctx.translate(iconRadius, 0);
         ctx.rotate(flip ? -Math.PI / 2 : Math.PI / 2);
-        // sticker plate behind icon
-        const pad = 4;
+        const pad = 3;
         const w = iconSize + pad * 2;
         const h = iconSize + pad * 2;
         const x = -w / 2;
         const y = -h / 2;
-        const rr = 10;
         ctx.beginPath();
-        ctx.moveTo(x + rr, y);
-        ctx.arcTo(x + w, y, x + w, y + h, rr);
-        ctx.arcTo(x + w, y + h, x, y + h, rr);
-        ctx.arcTo(x, y + h, x, y, rr);
-        ctx.arcTo(x, y, x + w, y, rr);
-        ctx.closePath();
-        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.rect(x, y, w, h);
+        ctx.fillStyle = "rgba(247,249,250,0.88)";
         ctx.fill();
-        ctx.strokeStyle = "rgba(31,58,74,0.3)";
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(26,34,40,0.35)";
+        ctx.lineWidth = 1.5;
         ctx.stroke();
         ctx.drawImage(img, -iconSize / 2, -iconSize / 2, iconSize, iconSize);
         ctx.restore();
       }
 
-      ctx.fillStyle = "#1f3a4a";
-      ctx.font = `800 ${fontSize}px Nunito, sans-serif`;
+      ctx.fillStyle = "#1a2228";
+      ctx.font = `800 ${fontSize}px Barlow, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.save();
       ctx.translate(textRadius, 0);
       ctx.rotate(flip ? -Math.PI / 2 : Math.PI / 2);
       const label = n > 16 ? gun.short : gun.name;
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = "rgba(255,255,255,0.92)";
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "rgba(247,249,250,0.9)";
       ctx.strokeText(label, 0, 0);
       ctx.fillText(label, 0, 0);
       ctx.restore();
       ctx.restore();
     }
 
-    // inner dashed ring
+    // inner ring
     ctx.beginPath();
     ctx.arc(0, 0, radius * 0.42, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(31,58,74,0.25)";
-    ctx.lineWidth = 3;
-    ctx.setLineDash([8, 8]);
+    ctx.strokeStyle = "rgba(26,34,40,0.28)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 6]);
     ctx.stroke();
     ctx.setLineDash([]);
 
     // outer ink rim
     ctx.beginPath();
     ctx.arc(0, 0, radius, 0, Math.PI * 2);
-    ctx.strokeStyle = "#1f3a4a";
-    ctx.lineWidth = 5;
+    ctx.strokeStyle = "#1a2228";
+    ctx.lineWidth = 4;
     ctx.stroke();
 
     ctx.restore();
   }
 
-  function drawCookieRim(
+  function drawMetalRim(
     ctx: CanvasRenderingContext2D,
     cx: number,
     cy: number,
     r: number
   ) {
-    const spikes = 28;
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.beginPath();
-    for (let i = 0; i <= spikes; i++) {
-      const a = (i / spikes) * Math.PI * 2 - Math.PI / 2;
-      const rr = i % 2 === 0 ? r : r - 10;
-      const x = Math.cos(a) * rr;
-      const y = Math.sin(a) * rr;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.fillStyle = "#ffd24a";
-    ctx.fill();
-    ctx.strokeStyle = "#1f3a4a";
-    ctx.lineWidth = 5;
-    ctx.stroke();
 
-    // inner cream band
+    // outer steel ring
     ctx.beginPath();
-    ctx.arc(0, 0, r - 14, 0, Math.PI * 2);
-    ctx.fillStyle = "#ffffff";
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = "#2c363d";
     ctx.fill();
-    ctx.strokeStyle = "#1f3a4a";
+
+    // hazard dashes around rim
+    const dashes = 36;
+    for (let i = 0; i < dashes; i++) {
+      const a0 = (i / dashes) * Math.PI * 2;
+      const a1 = ((i + 0.55) / dashes) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r - 1, a0, a1);
+      ctx.strokeStyle = i % 2 === 0 ? "#e09b2d" : "#1a2228";
+      ctx.lineWidth = 10;
+      ctx.stroke();
+    }
+
+    // inner plate
+    ctx.beginPath();
+    ctx.arc(0, 0, r - 12, 0, Math.PI * 2);
+    ctx.fillStyle = "#f7f9fa";
+    ctx.fill();
+    ctx.strokeStyle = "#1a2228";
     ctx.lineWidth = 3;
     ctx.stroke();
+
     ctx.restore();
   }
 
