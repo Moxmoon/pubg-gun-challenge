@@ -82,15 +82,15 @@ export default function Wheel({ guns, rotation, spinning }: Props) {
     if (guns.length === 0) {
       ctx.beginPath();
       ctx.arc(0, 0, radius, 0, Math.PI * 2);
-      ctx.fillStyle = "#ffe9c8";
+      ctx.fillStyle = "#fff4c8";
       ctx.fill();
       ctx.restore();
-      ctx.fillStyle = "#4a4038";
+      ctx.fillStyle = "#1f3a4a";
       ctx.font = "600 28px Fredoka, Nunito, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("全部挑战完成！", cx, cy - 6);
       ctx.font = "800 15px Nunito, sans-serif";
-      ctx.fillStyle = "#7a6e64";
+      ctx.fillStyle = "#5a7380";
       ctx.fillText("可以重置全部枪械啦", cx, cy + 24);
       return;
     }
@@ -136,7 +136,7 @@ export default function Wheel({ guns, rotation, spinning }: Props) {
       ctx.arc(beadRadius, 0, 5.5, 0, Math.PI * 2);
       ctx.fillStyle = "#fff";
       ctx.fill();
-      ctx.strokeStyle = "#4a4038";
+      ctx.strokeStyle = "#1f3a4a";
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.restore();
@@ -165,14 +165,14 @@ export default function Wheel({ guns, rotation, spinning }: Props) {
         ctx.closePath();
         ctx.fillStyle = "rgba(255,255,255,0.85)";
         ctx.fill();
-        ctx.strokeStyle = "rgba(74,64,56,0.32)";
+        ctx.strokeStyle = "rgba(31,58,74,0.3)";
         ctx.lineWidth = 2;
         ctx.stroke();
         ctx.drawImage(img, -iconSize / 2, -iconSize / 2, iconSize, iconSize);
         ctx.restore();
       }
 
-      ctx.fillStyle = "#4a4038";
+      ctx.fillStyle = "#1f3a4a";
       ctx.font = `800 ${fontSize}px Nunito, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -191,7 +191,7 @@ export default function Wheel({ guns, rotation, spinning }: Props) {
     // inner dashed ring
     ctx.beginPath();
     ctx.arc(0, 0, radius * 0.42, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(74,64,56,0.25)";
+    ctx.strokeStyle = "rgba(31,58,74,0.25)";
     ctx.lineWidth = 3;
     ctx.setLineDash([8, 8]);
     ctx.stroke();
@@ -200,7 +200,7 @@ export default function Wheel({ guns, rotation, spinning }: Props) {
     // outer ink rim
     ctx.beginPath();
     ctx.arc(0, 0, radius, 0, Math.PI * 2);
-    ctx.strokeStyle = "#4a4038";
+    ctx.strokeStyle = "#1f3a4a";
     ctx.lineWidth = 5;
     ctx.stroke();
 
@@ -226,18 +226,18 @@ export default function Wheel({ guns, rotation, spinning }: Props) {
       else ctx.lineTo(x, y);
     }
     ctx.closePath();
-    ctx.fillStyle = "#f0d078";
+    ctx.fillStyle = "#ffd24a";
     ctx.fill();
-    ctx.strokeStyle = "#4a4038";
+    ctx.strokeStyle = "#1f3a4a";
     ctx.lineWidth = 5;
     ctx.stroke();
 
     // inner cream band
     ctx.beginPath();
     ctx.arc(0, 0, r - 14, 0, Math.PI * 2);
-    ctx.fillStyle = "#fffdf8";
+    ctx.fillStyle = "#ffffff";
     ctx.fill();
-    ctx.strokeStyle = "#4a4038";
+    ctx.strokeStyle = "#1f3a4a";
     ctx.lineWidth = 3;
     ctx.stroke();
     ctx.restore();

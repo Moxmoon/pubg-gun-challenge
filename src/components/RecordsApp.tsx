@@ -92,13 +92,13 @@ export default function RecordsApp() {
   return (
     <>
       <div className="scene" aria-hidden="true">
-        <span className="bubble b1" />
-        <span className="bubble b2" />
-        <span className="bubble b3" />
-        <span className="bubble b4" />
-        <span className="zig z1" />
-        <span className="zig z2" />
-        <span className="dot-field" />
+        <span className="cloud c1" />
+        <span className="cloud c2" />
+        <span className="cloud c3" />
+        <span className="orb o1" />
+        <span className="orb o2" />
+        <span className="orb o3" />
+        <span className="hill" />
       </div>
 
       <SiteHeader
