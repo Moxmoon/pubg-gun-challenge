@@ -44,10 +44,14 @@ export async function POST(request: Request) {
     if (message === "USERNAME_TAKEN") {
       return NextResponse.json({ error: "用户名已被占用" }, { status: 409 });
     }
+    // 配置类错误直接返回文案，方便在浏览器 Network 里看到原因
+    const expose =
+      /DATABASE_URL|Vercel|json|Neon|connect|ECONN|timeout/i.test(message);
     return NextResponse.json(
       {
-        error:
-          process.env.NODE_ENV === "development"
+        error: expose
+          ? message
+          : process.env.NODE_ENV === "development"
             ? `注册失败: ${message}`
             : "注册失败",
       },

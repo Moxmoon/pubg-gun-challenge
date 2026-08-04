@@ -48,6 +48,15 @@ function parseJsonField<T>(value: T | string, fallback: T): T {
   }
 }
 
+/** Vercel 只读文件系统，没有 DATABASE_URL 时必须直接报错，避免 silent EROFS */
+function assertDbConfigured() {
+  if (process.env.VERCEL && !hasDatabaseUrl()) {
+    throw new Error(
+      "Vercel 未配置 DATABASE_URL。请在 Project → Settings → Environment Variables 添加后 Redeploy"
+    );
+  }
+}
+
 function rowToUser(row: UserRow): UserRecord {
   const createdAt =
     typeof row.created_at === "string"
@@ -193,6 +202,7 @@ async function updateUserDb(
 export async function findUserByUsername(
   username: string
 ): Promise<UserRecord | null> {
+  assertDbConfigured();
   if (hasDatabaseUrl()) return findUserByUsernameDb(username);
   const store = await readFileStore();
   const user = store.users.find(
@@ -202,6 +212,7 @@ export async function findUserByUsername(
 }
 
 export async function findUserById(id: string): Promise<UserRecord | null> {
+  assertDbConfigured();
   if (hasDatabaseUrl()) return findUserByIdDb(id);
   const store = await readFileStore();
   const user = store.users.find((u) => u.id === id);
@@ -213,6 +224,7 @@ export async function createUser(
   passwordHash: string,
   passwordSalt: string
 ): Promise<UserRecord> {
+  assertDbConfigured();
   if (hasDatabaseUrl()) {
     return createUserDb(username, passwordHash, passwordSalt);
   }
@@ -242,6 +254,7 @@ export async function updateUser(
   userId: string,
   updater: (user: UserRecord) => UserRecord
 ): Promise<UserRecord | null> {
+  assertDbConfigured();
   if (hasDatabaseUrl()) return updateUserDb(userId, updater);
 
   const store = await readFileStore();
