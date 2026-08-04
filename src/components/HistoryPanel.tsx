@@ -6,6 +6,7 @@ import type { ChallengeRecord } from "@/lib/types";
 type Props = {
   history: ChallengeRecord[];
   onToggleSuccess?: (id: string, success: boolean) => void;
+  onDelete?: (id: string) => void;
   busyId?: string | null;
   emptyText?: string;
 };
@@ -24,6 +25,7 @@ function formatTime(iso: string) {
 export default function HistoryPanel({
   history,
   onToggleSuccess,
+  onDelete,
   busyId,
   emptyText = "还没有挑战记录哦～",
 }: Props) {
@@ -98,7 +100,21 @@ export default function HistoryPanel({
                     </div>
 
                     <div className="pair-actions">
-                      <time>{formatTime(item.at)}</time>
+                      <div className="pair-actions-top">
+                        <time>{formatTime(item.at)}</time>
+                        {onDelete ? (
+                          <button
+                            type="button"
+                            className="history-delete-btn"
+                            disabled={busy}
+                            aria-label="删除这条记录"
+                            title="删除"
+                            onClick={() => onDelete(item.id)}
+                          >
+                            删除
+                          </button>
+                        ) : null}
+                      </div>
                       {onToggleSuccess ? (
                         <div className="result-toggle">
                           <button

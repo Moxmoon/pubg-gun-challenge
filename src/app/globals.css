@@ -1438,6 +1438,39 @@ body {
   flex-shrink: 0;
 }
 
+.pair-actions-top {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.history-delete-btn {
+  font-family: var(--font);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  padding: 0.2rem 0.5rem;
+  cursor: pointer;
+  background: #fff;
+  color: var(--fail);
+  box-shadow: 2px 2px 0 var(--ink);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.1s ease;
+}
+
+.history-delete-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.history-delete-btn:not(:disabled):hover {
+  background: var(--fail);
+  color: #fff;
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
 .history-pair {
   position: relative;
   overflow: hidden;

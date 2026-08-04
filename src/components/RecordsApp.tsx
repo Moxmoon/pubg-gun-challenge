@@ -86,6 +86,31 @@ export default function RecordsApp() {
     }
   }
 
+  async function deleteRecord(id: string) {
+    if (!user) {
+      setAuthOpen(true);
+      return;
+    }
+    if (!confirm("删除这条挑战记录？对应枪械会回到转盘。")) return;
+
+    setBusyId(id);
+    try {
+      const res = await fetch("/api/challenge/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || "删除失败");
+        return;
+      }
+      setUser(data.user);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   const showing = tab === "today" ? todayHistory : user?.history || [];
   const stats = tab === "today" ? todayStats : allStats;
 
@@ -177,6 +202,7 @@ export default function RecordsApp() {
             <HistoryPanel
               history={showing}
               onToggleSuccess={toggleSuccess}
+              onDelete={deleteRecord}
               busyId={busyId}
               emptyText={
                 tab === "today"

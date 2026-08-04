@@ -5,6 +5,7 @@ import {
   ALL_GUNS,
   GUNS_PER_CHALLENGE,
   gunById,
+  pickWeightedIndex,
   type Gun,
 } from "@/lib/guns";
 import type { ChallengeRecord, UserPublic } from "@/lib/types";
@@ -140,7 +141,7 @@ export default function ChallengeApp() {
 
     for (let step = 0; step < GUNS_PER_CHALLENGE; step++) {
       setSpinStep(step + 1);
-      const index = Math.floor(Math.random() * pool.length);
+      const index = pickWeightedIndex(pool);
       rot = await spinToIndex(pool, index, rot);
       picks.push(pool[index]);
       setLastPick(pool[index]);
