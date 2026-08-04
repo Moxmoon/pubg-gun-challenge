@@ -1,10 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ALL_GUNS,
-  CATEGORY_COLORS,
   GUNS_PER_CHALLENGE,
   gunById,
   type Gun,
@@ -13,6 +11,7 @@ import type { ChallengeRecord, UserPublic } from "@/lib/types";
 import AuthModal from "./AuthModal";
 import SiteHeader from "./SiteHeader";
 import Wheel from "./Wheel";
+import { useTheme } from "@/components/ThemeProvider";
 
 function easeOutCubic(t: number) {
   return 1 - Math.pow(1 - t, 3);
@@ -32,6 +31,8 @@ function todayLabel() {
 }
 
 export default function ChallengeApp() {
+  const { theme } = useTheme();
+  const categoryColors = theme.categoryColors;
   const [user, setUser] = useState<UserPublic | null>(null);
   const [loading, setLoading] = useState(true);
   const [authOpen, setAuthOpen] = useState(false);
@@ -192,15 +193,15 @@ export default function ChallengeApp() {
   return (
     <>
       <div className="scene" aria-hidden="true">
-        <span className="grid-floor" />
-        <span className="radar r1" />
-        <span className="radar r2" />
-        <span className="radar r3" />
-        <span className="radar-sweep" />
-        <span className="cross x1" />
-        <span className="cross x2" />
-        <span className="cross x3" />
-        <span className="haz-strip" />
+        <span className="blob b1" />
+        <span className="blob b2" />
+        <span className="blob b3" />
+        <span className="cloud c1" />
+        <span className="cloud c2" />
+        <span className="orb o1" />
+        <span className="orb o2" />
+        <span className="orb o3" />
+        <span className="hill" />
       </div>
 
       <SiteHeader
@@ -208,14 +209,8 @@ export default function ChallengeApp() {
         userLabel={user?.username}
         onLogin={() => setAuthOpen(true)}
         onLogout={logout}
-        extra={
-          user && todayCount > 0 ? (
-            <Link href="/records" className="records-nudge">
-              今日 {todayCount} 局
-              {todayPending > 0 ? ` · ${todayPending} 未标记` : ""}
-            </Link>
-          ) : null
-        }
+        todayCount={user ? todayCount : 0}
+        todayPending={user ? todayPending : 0}
       />
 
       <main className="stage">
@@ -271,11 +266,11 @@ export default function ChallengeApp() {
           ) : null}
 
           <div className="legend">
-            {Object.keys(CATEGORY_COLORS).map((c) => (
+            {Object.keys(categoryColors).map((c) => (
               <span key={c} className="legend-item">
                 <i
                   className="legend-swatch"
-                  style={{ background: CATEGORY_COLORS[c] }}
+                  style={{ background: categoryColors[c] }}
                 />
                 {c}
               </span>

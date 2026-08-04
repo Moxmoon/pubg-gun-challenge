@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { ReactNode } from "react";
+import ThemeSwitcher from "@/components/ThemeSwitcher";
 
 type Props = {
   active: "home" | "records";
   userLabel?: string | null;
   onLogin?: () => void;
   onLogout?: () => void;
-  extra?: ReactNode;
+  /** 今日挑战局数；>0 时在「挑战记录」上显示角标 */
+  todayCount?: number;
+  /** 今日未标记局数；>0 时角标高亮提示 */
+  todayPending?: number;
 };
 
 export default function SiteHeader({
@@ -16,14 +19,20 @@ export default function SiteHeader({
   userLabel,
   onLogin,
   onLogout,
-  extra,
+  todayCount = 0,
+  todayPending = 0,
 }: Props) {
+  const showBadge = todayCount > 0;
+  const badgeTitle =
+    todayPending > 0
+      ? `今日 ${todayCount} 局，${todayPending} 未标记`
+      : `今日 ${todayCount} 局`;
+
   return (
     <header className="topbar">
       <div className="brand">
         <Link href="/" className="brand-link">
           <span className="brand-mark">PUBG</span>
-          <span className="brand-sub">双枪挑战</span>
         </Link>
       </div>
 
@@ -36,14 +45,30 @@ export default function SiteHeader({
         </Link>
         <Link
           href="/records"
-          className={active === "records" ? "nav-tab active" : "nav-tab"}
+          className={
+            active === "records"
+              ? "nav-tab active nav-tab-records"
+              : "nav-tab nav-tab-records"
+          }
+          title={showBadge ? badgeTitle : undefined}
         >
           挑战记录
+          {showBadge ? (
+            <span
+              className={
+                todayPending > 0
+                  ? "nav-badge nav-badge-pending"
+                  : "nav-badge"
+              }
+            >
+              {todayPending > 0 ? `${todayCount}·${todayPending}` : todayCount}
+            </span>
+          ) : null}
         </Link>
       </nav>
 
       <div className="topbar-actions">
-        {extra}
+        <ThemeSwitcher />
         {userLabel ? (
           <>
             <span className="user-pill">你好，{userLabel}</span>
