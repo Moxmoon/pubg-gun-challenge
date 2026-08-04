@@ -756,6 +756,10 @@ body {
   padding: 0.35rem 0.9rem;
   box-shadow: 4px 4px 0 var(--ink);
   animation: popIn 0.25s ease-out;
+  white-space: nowrap;
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .controls {
@@ -763,7 +767,7 @@ body {
   gap: 0.65rem;
   flex-wrap: wrap;
   justify-content: center;
-  margin-bottom: 0.7rem;
+  margin-bottom: 1.5rem;
 }
 
 .login-nudge {
@@ -1162,11 +1166,20 @@ body {
   box-shadow: 3px 3px 0 var(--ink);
 }
 
+.auth-title {
+  margin: 0 0 0.35rem;
+  font-family: var(--display);
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
 .modal-hint {
-  font-size: 0.85rem;
-  font-weight: 600;
+  margin: 0 0 1rem;
   color: var(--muted);
-  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.45;
 }
 
 .modal-card label {

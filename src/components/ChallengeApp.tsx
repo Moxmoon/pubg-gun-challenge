@@ -13,6 +13,9 @@ import SiteHeader from "./SiteHeader";
 import Wheel from "./Wheel";
 import { useTheme } from "@/components/ThemeProvider";
 
+/** 第一把停稳后，再自动转第二把之前的停顿 */
+const BETWEEN_SPINS_MS = 1800;
+
 function easeOutCubic(t: number) {
   return 1 - Math.pow(1 - t, 3);
 }
@@ -34,18 +37,20 @@ export default function ChallengeApp() {
   const { theme } = useTheme();
   const categoryColors = theme.categoryColors;
   const [user, setUser] = useState<UserPublic | null>(null);
+  const [guestRemaining, setGuestRemaining] = useState<Gun[]>(ALL_GUNS);
   const [loading, setLoading] = useState(true);
   const [authOpen, setAuthOpen] = useState(false);
   const [spinning, setSpinning] = useState(false);
   const [rotation, setRotation] = useState(0);
   const [pendingGuns, setPendingGuns] = useState<Gun[] | null>(null);
   const [spinStep, setSpinStep] = useState(0);
+  const [lastPick, setLastPick] = useState<Gun | null>(null);
   const [confirming, setConfirming] = useState(false);
 
   const remainingGuns = useMemo(() => {
-    if (!user) return ALL_GUNS;
+    if (!user) return guestRemaining;
     return user.remaining.map(gunById).filter(Boolean) as Gun[];
-  }, [user]);
+  }, [user, guestRemaining]);
 
   const todayCount = useMemo(() => {
     if (!user) return 0;
@@ -78,15 +83,11 @@ export default function ChallengeApp() {
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
+    setGuestRemaining(ALL_GUNS);
     setPendingGuns(null);
-  }
-
-  function requireLogin() {
-    if (!user) {
-      setAuthOpen(true);
-      return false;
-    }
-    return true;
+    setLastPick(null);
+    setSpinStep(0);
+    setRotation(0);
   }
 
   function spinToIndex(
@@ -124,7 +125,7 @@ export default function ChallengeApp() {
   }
 
   async function startChallenge() {
-    if (!requireLogin() || spinning) return;
+    if (spinning) return;
     if (remainingGuns.length < GUNS_PER_CHALLENGE) {
       alert(`至少需要 ${GUNS_PER_CHALLENGE} 把剩余枪械才能开始一局`);
       return;
@@ -132,6 +133,7 @@ export default function ChallengeApp() {
 
     setSpinning(true);
     setPendingGuns(null);
+    setLastPick(null);
 
     const pool = [...remainingGuns];
     const picks: Gun[] = [];
@@ -142,17 +144,32 @@ export default function ChallengeApp() {
       const index = Math.floor(Math.random() * pool.length);
       rot = await spinToIndex(pool, index, rot);
       picks.push(pool[index]);
+      setLastPick(pool[index]);
       pool.splice(index, 1);
-      await new Promise((r) => setTimeout(r, 280));
+
+      // 第一把停稳后多停一会儿，再自动转第二把
+      if (step < GUNS_PER_CHALLENGE - 1) {
+        await new Promise((r) => setTimeout(r, BETWEEN_SPINS_MS));
+      }
     }
 
     setPendingGuns(picks);
     setSpinning(false);
     setSpinStep(0);
+    setLastPick(null);
   }
 
   async function confirmChallenge() {
-    if (!user || !pendingGuns || confirming) return;
+    if (!pendingGuns || confirming) return;
+
+    // 游客：仅本地扣枪，不写入服务器
+    if (!user) {
+      const used = new Set(pendingGuns.map((g) => g.id));
+      setGuestRemaining((prev) => prev.filter((g) => !used.has(g.id)));
+      setPendingGuns(null);
+      return;
+    }
+
     setConfirming(true);
     try {
       const res = await fetch("/api/challenge/confirm", {
@@ -177,7 +194,16 @@ export default function ChallengeApp() {
   }
 
   async function resetAll() {
-    if (!requireLogin()) return;
+    if (!user) {
+      if (!confirm("确定重置游客转盘？将恢复全部枪械（不会影响账号数据）。")) {
+        return;
+      }
+      setGuestRemaining(ALL_GUNS);
+      setRotation(0);
+      setPendingGuns(null);
+      setLastPick(null);
+      return;
+    }
     if (!confirm("确定重置？将恢复全部枪械并清空本账号挑战历史。")) return;
     const res = await fetch("/api/challenge/reset", { method: "POST" });
     const data = await res.json();
@@ -188,6 +214,7 @@ export default function ChallengeApp() {
     setUser(data.user);
     setRotation(0);
     setPendingGuns(null);
+    setLastPick(null);
   }
 
   return (
@@ -233,7 +260,11 @@ export default function ChallengeApp() {
               <small>剩余</small>
             </div>
             {spinning && spinStep > 0 ? (
-              <div className="spin-badge">第 {spinStep}/{GUNS_PER_CHALLENGE} 把</div>
+              <div className="spin-badge">
+                {spinStep < GUNS_PER_CHALLENGE && lastPick
+                  ? `已出 ${lastPick.short} · 即将抽第 ${spinStep + 1} 把`
+                  : `第 ${spinStep}/${GUNS_PER_CHALLENGE} 把`}
+              </div>
             ) : null}
           </div>
 
@@ -244,7 +275,6 @@ export default function ChallengeApp() {
               disabled={
                 loading ||
                 spinning ||
-                !user ||
                 remainingGuns.length < GUNS_PER_CHALLENGE
               }
               onClick={startChallenge}
@@ -254,16 +284,12 @@ export default function ChallengeApp() {
             <button
               type="button"
               className="btn btn-danger"
-              disabled={!user || spinning}
+              disabled={spinning}
               onClick={resetAll}
             >
               重置全部
             </button>
           </div>
-
-          {!user && !loading ? (
-            <p className="login-nudge">先登录账号，挑战记录才会保存哦</p>
-          ) : null}
 
           <div className="legend">
             {Object.keys(categoryColors).map((c) => (
@@ -281,7 +307,7 @@ export default function ChallengeApp() {
         <aside className="side-panel">
           <div className="panel-block remaining-block">
             <div className="panel-head">
-              <h2>转盘剩余</h2>
+              <h2>待抽枪械</h2>
               <span className="count-pill">{remainingGuns.length}</span>
             </div>
             <div className="tag-cloud">
@@ -327,9 +353,18 @@ export default function ChallengeApp() {
                 disabled={confirming}
                 onClick={confirmChallenge}
               >
-                {confirming ? "保存中…" : "确认挑战"}
+                {confirming
+                  ? "保存中…"
+                  : user
+                    ? "确认挑战"
+                    : "确认（不保存）"}
               </button>
             </div>
+            {!user ? (
+              <p className="login-nudge" style={{ marginTop: "0.75rem" }}>
+                游客模式：刷新后进度会清空
+              </p>
+            ) : null}
           </div>
         </div>
       ) : null}

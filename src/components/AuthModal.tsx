@@ -2,8 +2,6 @@
 
 import { FormEvent, useState } from "react";
 
-type Mode = "login" | "register";
-
 type Props = {
   open: boolean;
   onClose: () => void;
@@ -11,7 +9,6 @@ type Props = {
 };
 
 export default function AuthModal({ open, onClose, onSuccess }: Props) {
-  const [mode, setMode] = useState<Mode>("login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -24,14 +21,14 @@ export default function AuthModal({ open, onClose, onSuccess }: Props) {
     setError("");
     setLoading(true);
     try {
-      const res = await fetch(`/api/auth/${mode}`, {
+      const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "操作失败");
+        setError(data.error || "登录失败");
         return;
       }
       onSuccess(data.user);
@@ -49,28 +46,8 @@ export default function AuthModal({ open, onClose, onSuccess }: Props) {
     <div className="modal" role="dialog" aria-modal="true">
       <div className="modal-backdrop" onClick={onClose} />
       <div className="modal-card">
-        <div className="auth-tabs">
-          <button
-            type="button"
-            className={mode === "login" ? "auth-tab active" : "auth-tab"}
-            onClick={() => {
-              setMode("login");
-              setError("");
-            }}
-          >
-            登录
-          </button>
-          <button
-            type="button"
-            className={mode === "register" ? "auth-tab active" : "auth-tab"}
-            onClick={() => {
-              setMode("register");
-              setError("");
-            }}
-          >
-            注册
-          </button>
-        </div>
+        <h2 className="auth-title">登录</h2>
+        <p className="modal-hint">仅已有账号可登录，注册暂未开放</p>
         <form onSubmit={submit}>
           <label>
             用户名
@@ -87,7 +64,7 @@ export default function AuthModal({ open, onClose, onSuccess }: Props) {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              autoComplete="current-password"
               required
             />
           </label>
@@ -97,7 +74,7 @@ export default function AuthModal({ open, onClose, onSuccess }: Props) {
               取消
             </button>
             <button type="submit" className="btn btn-primary" disabled={loading}>
-              {loading ? "请稍候…" : mode === "login" ? "登录" : "注册"}
+              {loading ? "请稍候…" : "登录"}
             </button>
           </div>
         </form>

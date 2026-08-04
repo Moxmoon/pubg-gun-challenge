@@ -80,7 +80,7 @@ export default function SiteHeader({
           </>
         ) : onLogin ? (
           <button type="button" className="btn btn-primary" onClick={onLogin}>
-            登录 / 注册
+            登录
           </button>
         ) : null}
       </div>
