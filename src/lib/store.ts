@@ -2,6 +2,7 @@ import { promises as fs } from "fs";
 import path from "path";
 import { randomUUID } from "crypto";
 import { allGunIds } from "./guns";
+import { ensureSchema, getSql, hasDatabaseUrl } from "./db";
 import type { ChallengeRecord, UserPublic, UserRecord } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -11,14 +12,15 @@ type Store = {
   users: UserRecord[];
 };
 
-async function ensureStore(): Promise<void> {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  try {
-    await fs.access(USERS_FILE);
-  } catch {
-    await fs.writeFile(USERS_FILE, JSON.stringify({ users: [] }, null, 2), "utf8");
-  }
-}
+type UserRow = {
+  id: string;
+  username: string;
+  password_hash: string;
+  password_salt: string;
+  remaining: string[] | string;
+  history: ChallengeRecord[] | string;
+  created_at: string | Date;
+};
 
 /** 枪池变更后，清理无效 id，并按历史重算 remaining */
 function sanitizeUser(user: UserRecord): UserRecord {
@@ -37,8 +39,43 @@ function sanitizeUser(user: UserRecord): UserRecord {
   return { ...user, history, remaining };
 }
 
-async function readStore(): Promise<Store> {
-  await ensureStore();
+function parseJsonField<T>(value: T | string, fallback: T): T {
+  if (typeof value !== "string") return value ?? fallback;
+  try {
+    return JSON.parse(value) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function rowToUser(row: UserRow): UserRecord {
+  const createdAt =
+    typeof row.created_at === "string"
+      ? row.created_at
+      : row.created_at.toISOString();
+
+  return {
+    id: row.id,
+    username: row.username,
+    passwordHash: row.password_hash,
+    passwordSalt: row.password_salt,
+    remaining: parseJsonField(row.remaining, []),
+    history: parseJsonField(row.history, []),
+    createdAt,
+  };
+}
+
+async function ensureFileStore(): Promise<void> {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  try {
+    await fs.access(USERS_FILE);
+  } catch {
+    await fs.writeFile(USERS_FILE, JSON.stringify({ users: [] }, null, 2), "utf8");
+  }
+}
+
+async function readFileStore(): Promise<Store> {
+  await ensureFileStore();
   const raw = await fs.readFile(USERS_FILE, "utf8");
   try {
     const parsed = JSON.parse(raw) as Store;
@@ -48,8 +85,8 @@ async function readStore(): Promise<Store> {
   }
 }
 
-async function writeStore(store: Store): Promise<void> {
-  await ensureStore();
+async function writeFileStore(store: Store): Promise<void> {
+  await ensureFileStore();
   await fs.writeFile(USERS_FILE, JSON.stringify(store, null, 2), "utf8");
 }
 
@@ -63,10 +100,101 @@ export function toPublicUser(user: UserRecord): UserPublic {
   };
 }
 
+async function findUserByUsernameDb(
+  username: string
+): Promise<UserRecord | null> {
+  await ensureSchema();
+  const db = getSql();
+  const rows = (await db`
+    SELECT id, username, password_hash, password_salt, remaining, history, created_at
+    FROM users
+    WHERE lower(username) = lower(${username})
+    LIMIT 1
+  `) as UserRow[];
+  const row = rows[0];
+  return row ? sanitizeUser(rowToUser(row)) : null;
+}
+
+async function findUserByIdDb(id: string): Promise<UserRecord | null> {
+  await ensureSchema();
+  const db = getSql();
+  const rows = (await db`
+    SELECT id, username, password_hash, password_salt, remaining, history, created_at
+    FROM users
+    WHERE id = ${id}
+    LIMIT 1
+  `) as UserRow[];
+  const row = rows[0];
+  return row ? sanitizeUser(rowToUser(row)) : null;
+}
+
+async function createUserDb(
+  username: string,
+  passwordHash: string,
+  passwordSalt: string
+): Promise<UserRecord> {
+  await ensureSchema();
+  const db = getSql();
+  const user: UserRecord = {
+    id: randomUUID(),
+    username,
+    passwordHash,
+    passwordSalt,
+    remaining: allGunIds(),
+    history: [],
+    createdAt: new Date().toISOString(),
+  };
+
+  try {
+    await db`
+      INSERT INTO users (
+        id, username, password_hash, password_salt, remaining, history, created_at
+      ) VALUES (
+        ${user.id},
+        ${user.username},
+        ${user.passwordHash},
+        ${user.passwordSalt},
+        ${user.remaining},
+        ${user.history},
+        ${user.createdAt}
+      )
+    `;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (/unique|duplicate/i.test(message)) {
+      throw new Error("USERNAME_TAKEN");
+    }
+    throw err;
+  }
+
+  return user;
+}
+
+async function updateUserDb(
+  userId: string,
+  updater: (user: UserRecord) => UserRecord
+): Promise<UserRecord | null> {
+  const current = await findUserByIdDb(userId);
+  if (!current) return null;
+  const next = sanitizeUser(updater(current));
+  const db = getSql();
+  await db`
+    UPDATE users SET
+      username = ${next.username},
+      password_hash = ${next.passwordHash},
+      password_salt = ${next.passwordSalt},
+      remaining = ${next.remaining},
+      history = ${next.history}
+    WHERE id = ${userId}
+  `;
+  return next;
+}
+
 export async function findUserByUsername(
   username: string
 ): Promise<UserRecord | null> {
-  const store = await readStore();
+  if (hasDatabaseUrl()) return findUserByUsernameDb(username);
+  const store = await readFileStore();
   const user = store.users.find(
     (u) => u.username.toLowerCase() === username.toLowerCase()
   );
@@ -74,7 +202,8 @@ export async function findUserByUsername(
 }
 
 export async function findUserById(id: string): Promise<UserRecord | null> {
-  const store = await readStore();
+  if (hasDatabaseUrl()) return findUserByIdDb(id);
+  const store = await readFileStore();
   const user = store.users.find((u) => u.id === id);
   return user ? sanitizeUser(user) : null;
 }
@@ -84,7 +213,11 @@ export async function createUser(
   passwordHash: string,
   passwordSalt: string
 ): Promise<UserRecord> {
-  const store = await readStore();
+  if (hasDatabaseUrl()) {
+    return createUserDb(username, passwordHash, passwordSalt);
+  }
+
+  const store = await readFileStore();
   if (
     store.users.some((u) => u.username.toLowerCase() === username.toLowerCase())
   ) {
@@ -101,7 +234,7 @@ export async function createUser(
     createdAt: new Date().toISOString(),
   };
   store.users.push(user);
-  await writeStore(store);
+  await writeFileStore(store);
   return user;
 }
 
@@ -109,12 +242,14 @@ export async function updateUser(
   userId: string,
   updater: (user: UserRecord) => UserRecord
 ): Promise<UserRecord | null> {
-  const store = await readStore();
+  if (hasDatabaseUrl()) return updateUserDb(userId, updater);
+
+  const store = await readFileStore();
   const index = store.users.findIndex((u) => u.id === userId);
   if (index < 0) return null;
   const next = sanitizeUser(updater(sanitizeUser(store.users[index])));
   store.users[index] = next;
-  await writeStore(store);
+  await writeFileStore(store);
   return next;
 }
 
