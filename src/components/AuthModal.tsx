@@ -47,7 +47,7 @@ export default function AuthModal({ open, onClose, onSuccess }: Props) {
       <div className="modal-backdrop" onClick={onClose} />
       <div className="modal-card">
         <h2 className="auth-title">登录</h2>
-        <p className="modal-hint">仅已有账号可登录，注册暂未开放</p>
+        <p className="modal-hint">使用已有账号登录</p>
         <form onSubmit={submit}>
           <label>
             用户名

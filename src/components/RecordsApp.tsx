@@ -170,7 +170,7 @@ export default function RecordsApp() {
                 className="btn btn-primary"
                 onClick={() => setAuthOpen(true)}
               >
-                登录 / 注册
+                登录
               </button>
             </div>
           ) : (

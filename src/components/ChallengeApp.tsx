@@ -37,7 +37,6 @@ export default function ChallengeApp() {
   const { theme } = useTheme();
   const categoryColors = theme.categoryColors;
   const [user, setUser] = useState<UserPublic | null>(null);
-  const [guestRemaining, setGuestRemaining] = useState<Gun[]>(ALL_GUNS);
   const [loading, setLoading] = useState(true);
   const [authOpen, setAuthOpen] = useState(false);
   const [spinning, setSpinning] = useState(false);
@@ -48,9 +47,10 @@ export default function ChallengeApp() {
   const [confirming, setConfirming] = useState(false);
 
   const remainingGuns = useMemo(() => {
-    if (!user) return guestRemaining;
+    // 游客始终用完整枪池，确认后也不移除
+    if (!user) return ALL_GUNS;
     return user.remaining.map(gunById).filter(Boolean) as Gun[];
-  }, [user, guestRemaining]);
+  }, [user]);
 
   const todayCount = useMemo(() => {
     if (!user) return 0;
@@ -83,7 +83,6 @@ export default function ChallengeApp() {
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
-    setGuestRemaining(ALL_GUNS);
     setPendingGuns(null);
     setLastPick(null);
     setSpinStep(0);
@@ -162,10 +161,8 @@ export default function ChallengeApp() {
   async function confirmChallenge() {
     if (!pendingGuns || confirming) return;
 
-    // 游客：仅本地扣枪，不写入服务器
+    // 游客：只关闭结果，不扣枪、不写服务器
     if (!user) {
-      const used = new Set(pendingGuns.map((g) => g.id));
-      setGuestRemaining((prev) => prev.filter((g) => !used.has(g.id)));
       setPendingGuns(null);
       return;
     }
@@ -194,16 +191,7 @@ export default function ChallengeApp() {
   }
 
   async function resetAll() {
-    if (!user) {
-      if (!confirm("确定重置游客转盘？将恢复全部枪械（不会影响账号数据）。")) {
-        return;
-      }
-      setGuestRemaining(ALL_GUNS);
-      setRotation(0);
-      setPendingGuns(null);
-      setLastPick(null);
-      return;
-    }
+    if (!user) return;
     if (!confirm("确定重置？将恢复全部枪械并清空本账号挑战历史。")) return;
     const res = await fetch("/api/challenge/reset", { method: "POST" });
     const data = await res.json();
@@ -281,14 +269,16 @@ export default function ChallengeApp() {
             >
               {spinning ? "抽取中…" : "开始挑战"}
             </button>
-            <button
-              type="button"
-              className="btn btn-danger"
-              disabled={spinning}
-              onClick={resetAll}
-            >
-              重置全部
-            </button>
+            {user ? (
+              <button
+                type="button"
+                className="btn btn-danger"
+                disabled={spinning}
+                onClick={resetAll}
+              >
+                重置全部
+              </button>
+            ) : null}
           </div>
 
           <div className="legend">
@@ -357,12 +347,12 @@ export default function ChallengeApp() {
                   ? "保存中…"
                   : user
                     ? "确认挑战"
-                    : "确认（不保存）"}
+                    : "知道了"}
               </button>
             </div>
             {!user ? (
               <p className="login-nudge" style={{ marginTop: "0.75rem" }}>
-                游客模式：刷新后进度会清空
+                游客模式：可直接抽取，不会保存记录
               </p>
             ) : null}
           </div>
