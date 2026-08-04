@@ -69,9 +69,9 @@ for (const user of users) {
         ${user.username},
         ${user.passwordHash},
         ${user.passwordSalt},
-        ${user.remaining || []},
-        ${user.history || []},
-        ${user.createdAt || new Date().toISOString()}
+        ${JSON.stringify(user.remaining || [])}::jsonb,
+        ${JSON.stringify(user.history || [])}::jsonb,
+        ${(user.createdAt || new Date().toISOString())}::timestamptz
       )
       ON CONFLICT (id) DO UPDATE SET
         username = EXCLUDED.username,

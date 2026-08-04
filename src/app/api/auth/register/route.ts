@@ -38,7 +38,20 @@ export async function POST(request: Request) {
     await setSessionCookie(token);
 
     return NextResponse.json({ user: toPublicUser(user) });
-  } catch {
-    return NextResponse.json({ error: "注册失败" }, { status: 500 });
+  } catch (err) {
+    console.error("[register]", err);
+    const message = err instanceof Error ? err.message : "注册失败";
+    if (message === "USERNAME_TAKEN") {
+      return NextResponse.json({ error: "用户名已被占用" }, { status: 409 });
+    }
+    return NextResponse.json(
+      {
+        error:
+          process.env.NODE_ENV === "development"
+            ? `注册失败: ${message}`
+            : "注册失败",
+      },
+      { status: 500 }
+    );
   }
 }

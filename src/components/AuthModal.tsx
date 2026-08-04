@@ -71,11 +71,6 @@ export default function AuthModal({ open, onClose, onSuccess }: Props) {
             注册
           </button>
         </div>
-        <p className="modal-hint">
-          {mode === "login"
-            ? "登录后挑战历史会保存在你的账号里"
-            : "注册一个账号，每天的双枪挑战都会记下来"}
-        </p>
         <form onSubmit={submit}>
           <label>
             用户名

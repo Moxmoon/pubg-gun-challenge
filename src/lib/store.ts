@@ -154,9 +154,9 @@ async function createUserDb(
         ${user.username},
         ${user.passwordHash},
         ${user.passwordSalt},
-        ${user.remaining},
-        ${user.history},
-        ${user.createdAt}
+        ${JSON.stringify(user.remaining)}::jsonb,
+        ${JSON.stringify(user.history)}::jsonb,
+        ${user.createdAt}::timestamptz
       )
     `;
   } catch (err) {
@@ -183,8 +183,8 @@ async function updateUserDb(
       username = ${next.username},
       password_hash = ${next.passwordHash},
       password_salt = ${next.passwordSalt},
-      remaining = ${next.remaining},
-      history = ${next.history}
+      remaining = ${JSON.stringify(next.remaining)}::jsonb,
+      history = ${JSON.stringify(next.history)}::jsonb
     WHERE id = ${userId}
   `;
   return next;
