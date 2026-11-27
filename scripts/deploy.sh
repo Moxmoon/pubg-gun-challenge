@@ -150,11 +150,18 @@ sudo chown -R "\$RUN_USER:\$RUN_USER" "\$REMOTE_DIR" 2>/dev/null || true
 [[ -f "\$REMOTE_DIR/.user.ini" ]] && sudo chattr +i "\$REMOTE_DIR/.user.ini" 2>/dev/null || true
 
 cd "\$REMOTE_DIR"
+# standalone 的 server.js 不会自动读 .env.local，必须写进 pm2 env
 AUTH_SECRET_VAL="\$(grep -E '^AUTH_SECRET=' .env.local 2>/dev/null | head -n1 | cut -d= -f2- | tr -d '\\r' || true)"
+DATABASE_URL_VAL="\$(grep -E '^DATABASE_URL=' .env.local 2>/dev/null | head -n1 | cut -d= -f2- | tr -d '\\r' || true)"
 NODE_BIN="\$(command -v node)"
 
-APP_NAME="\$APP_NAME" REMOTE_DIR="\$REMOTE_DIR" NODE_BIN="\$NODE_BIN" APP_PORT="\$APP_PORT" AUTH_SECRET_VAL="\$AUTH_SECRET_VAL" \\
-node -e 'const fs=require("fs");const cfg={apps:[{name:process.env.APP_NAME,cwd:process.env.REMOTE_DIR,script:"server.js",interpreter:process.env.NODE_BIN,env:{NODE_ENV:"production",PORT:process.env.APP_PORT,HOSTNAME:"127.0.0.1",AUTH_SECRET:process.env.AUTH_SECRET_VAL||""}}]};fs.writeFileSync("ecosystem.config.cjs","module.exports = "+JSON.stringify(cfg,null,2)+";\\n");'
+if [[ -z "\$DATABASE_URL_VAL" ]]; then
+  echo "警告: .env.local 没有 DATABASE_URL，将回退到 data/users.json（与本地 Neon 账号可能不一致）"
+fi
+
+APP_NAME="\$APP_NAME" REMOTE_DIR="\$REMOTE_DIR" NODE_BIN="\$NODE_BIN" APP_PORT="\$APP_PORT" \\
+AUTH_SECRET_VAL="\$AUTH_SECRET_VAL" DATABASE_URL_VAL="\$DATABASE_URL_VAL" \\
+node -e 'const fs=require("fs");const env={NODE_ENV:"production",PORT:process.env.APP_PORT,HOSTNAME:"127.0.0.1",AUTH_SECRET:process.env.AUTH_SECRET_VAL||""};if(process.env.DATABASE_URL_VAL)env.DATABASE_URL=process.env.DATABASE_URL_VAL;const cfg={apps:[{name:process.env.APP_NAME,cwd:process.env.REMOTE_DIR,script:"server.js",interpreter:process.env.NODE_BIN,env}]};fs.writeFileSync("ecosystem.config.cjs","module.exports = "+JSON.stringify(cfg,null,2)+";\\n");'
 
 echo "==> 重启 pm2（使用 standalone server.js）"
 pm2 delete "\$APP_NAME" >/dev/null 2>&1 || true
